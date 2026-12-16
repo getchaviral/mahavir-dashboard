@@ -1,14 +1,17 @@
 /* Mahavir Packaging workflow demo — shared constants, costing formula and demo data (no DOM) */
-var ROLES={admin:'Admin / Owner',sales:'Sales',stores:'Stores & Purchase',print:'Printing',conv:'Bag making',qc:'Quality control',dispatch:'Packing & Dispatch',customer:'Customer portal'};
+var ROLES={admin:'Admin / Owner',sales:'Sales',stores:'Roll preparation',print:'Printing',conv:'Cutting',pack:'Packaging',dispatch:'Dispatch',customer:'Customer portal'};
 var USERS=[
  {id:'o1',name:'Owner 1',role:'admin'},{id:'o2',name:'Owner 2',role:'admin'},{id:'o3',name:'Owner 3',role:'admin'},{id:'o4',name:'Owner 4',role:'admin'},
  {id:'s1',name:'Ravi',role:'sales'},{id:'s2',name:'Imran',role:'sales'},{id:'s3',name:'Suresh',role:'sales'},{id:'s4',name:'Pooja',role:'sales'},{id:'s5',name:'Farhan',role:'sales'},
- {id:'st',name:'Kishore',role:'stores'},{id:'pr',name:'Dinesh',role:'print'},{id:'cv',name:'Salim',role:'conv'},{id:'qc',name:'Meena',role:'qc'},{id:'dp',name:'Arjun',role:'dispatch'},
+ {id:'st',name:'Kishore',role:'stores'},{id:'pr',name:'Dinesh',role:'print'},{id:'cv',name:'Salim',role:'conv'},{id:'pk',name:'Meena',role:'pack'},{id:'dp',name:'Arjun',role:'dispatch'},
  {id:'c1',name:'ALVI Textorium',role:'customer',cust:'C001'},{id:'c2',name:'Ganwal Sons',role:'customer',cust:'C002'},{id:'c3',name:'A Gohil Cotton Hub',role:'customer',cust:'C003'}
 ];
 var DESIGNS=['D-cut','Loop handle','W-cut','U-cut','Flat / sheet','Roll'];
-var STAGES={mat:{n:'Material check',r:'stores'},pur:{n:'Purchase & receipt',r:'stores'},print:{n:'Printing',r:'print'},pqc:{n:'Printing QC',r:'qc'},conv:{n:'Bag making',r:'conv'},fqc:{n:'Final QC',r:'qc'},pack:{n:'Packing',r:'dispatch'},disp:{n:'Dispatch',r:'dispatch'},deliv:{n:'Delivery confirmation',r:'dispatch'},bill:{n:'Billing & closure',r:'admin'},closed:{n:'Closed',r:'admin'}};
-var ORDER=['mat','pur','print','pqc','conv','fqc','pack','disp','deliv','bill','closed'];
+var STAGES={roll:{n:'Roll preparation',r:'stores'},print:{n:'Printing',r:'print'},cut:{n:'Cutting',r:'conv'},pack:{n:'Packaging',r:'pack'},disp:{n:'Dispatch',r:'dispatch'},done:{n:'Dispatched',r:'admin'},closed:{n:'Closed',r:'admin'}};
+var ORDER=['roll','print','cut','pack','disp','done','closed'];
+/* job card stages once the customer confirms: printed bags 5 stages, plain bags 4 */
+var NORM={mat:'roll',pur:'roll',pqc:'cut',conv:'cut',fqc:'pack',deliv:'done',bill:'done'};
+function normJob(j){if(j&&NORM[j.stage]){j=Object.assign({},j);j.stage=NORM[j.stage]}return j}
 var PRINT_M=['Flexo P1 · 2-colour','Flexo P2 · 4-colour'];
 var BAG_M=['BM1 · D-cut punching','BM2 · D-cut punching','BM3 · Loop handle','BM4 · Side seal / flat'];
 var COURIERS=['DTDC','Delhivery','Blue Dart','Professional Couriers','Shree Maruti Courier','Own vehicle','Transporter (LR)'];
@@ -62,7 +65,8 @@ function calc(q,st,m){
  return c;
 }
 
-function stagesFor(j){return ORDER.filter(function(s){return s==='pur'?!!j.purchase:(s==='print'||s==='pqc')?j.colours>0:true})}
+function stagesFor(j){return ['roll','print','cut','pack','disp'].filter(function(s){return s!=='print'||j.colours>0})}
+function stageIdx(j){var st=stagesFor(j);if(j.stage==='done'||j.stage==='closed')return st.length;return st.indexOf(j.stage)}
 
 /* Material reconciliation + actual cost for a job */
 function actual(j,st){
@@ -89,7 +93,7 @@ function actual(j,st){
  a.pack=j.pack?st.pack*a.goodPcs*a.bagG/1000:0;
  a.freight=(j.dispatches||[]).reduce(function(s,d){return s+(+d.charges||0)},0);
  a.cost=a.matCost+a.ink+a.print+a.conv+a.pack+a.freight;
- a.billPcs=(j.stage==='bill'||j.stage==='closed')?Math.min(a.dispatched,j.qty):Math.min(a.goodPcs||a.dispatched,j.qty);
+ a.billPcs=(j.stage==='done'||j.stage==='closed')?Math.min(a.dispatched,j.qty):Math.min(a.goodPcs||a.dispatched,j.qty);
  a.revenue=a.billPcs*(j.est?j.est.perPc:0);
  a.costed=!!cv.done;
  a.margin=a.costed&&a.revenue?(a.revenue-a.cost)/a.revenue*100:null;
@@ -135,14 +139,14 @@ function buildSeed(T,now){
   var id='JC-'+ym+'-'+p2(++jn).padStart(3,'0');var t=at(dOff,12);
   var j={id:id,orderId:'MP-'+ym+'-'+p2(jn).padStart(3,'0'),quoteId:q.id,customerId:q.customerId,product:q.product,materialId:q.materialId,design:q.design,w:q.w,g1:q.g1,g2:q.g2,l:q.l,gauge:q.gauge,pf:q.pf,pb:q.pb,printColour:q.printColour,colours:q.calc.colours,qty:q.qty,bagG:q.calc.bagG,delivery:q.delivery,packing:q.packing||'',notes:q.notes||'',salesBy:q.salesBy,est:q.calc,priority:q.priority||'Normal',createdAt:t,stage:'mat',started:false,issues:[],dispatches:[],timeline:[{ts:t,by:q.salesBy,text:'Job card created from '+q.id}]};
   q.status='Converted';q.jobId=id;q.history.push({ts:t,by:q.salesBy,text:'Customer confirmed · job card '+id});
-  S.jobs[id]=j;note(t,'stores',id,'New job card '+id+' — check material for '+q.qty+' pcs '+q.product,q.salesBy);
+  S.jobs[id]=j;note(t,'stores',id,'New job card '+id+' — prepare roll for '+q.qty+' pcs '+q.product,q.salesBy);
   return j;
  }
  function tl(j,ts,by,text){j.timeline.push({ts:ts,by:by,text:text})}
  function issue(j,rid,kg,ts){var r=S.rolls[rid];kg=Math.min(kg,r.bal);r.bal=r2(r.bal-kg);r.status=r.bal<0.5?'Consumed':'Available';j.issues.push({rollId:rid,kg:r2(kg),rate:r.rate,ts:ts,by:'Kishore'});tl(j,ts,'Kishore','Issued '+r2(kg)+' kg from '+rid)}
  /* run a job through stages with waste ratios */
  function run(j,upto,o,d0){
-  var order=stagesFor(j),t=at(d0,9),step=0;function T2(){step++;return t+step*5.5*3600e3}
+  var order=['mat','pur','print','pqc','conv','fqc','pack','disp','deliv','bill','closed'].filter(function(s){return s==='pur'?!!j.purchase:(s==='print'||s==='pqc')?j.colours>0:true}),t=at(d0,9),step=0;function T2(){step++;return t+step*5.5*3600e3}
   var reach=function(s){return order.indexOf(s)<=order.indexOf(upto)&&upto!==s};
   var issueKg=r2(j.est.issueKg*(o.extra||1.03));if(o.exact){S.rolls[o.roll].kg=issueKg;S.rolls[o.roll].bal=issueKg}issue(j,o.roll,issueKg,T2());
   if(o.purchase){j.purchase=o.purchase}
@@ -206,8 +210,9 @@ function buildSeed(T,now){
  var j2=job(q2,-4);run(j2,'print',{roll:R.hmm1,pm:PRINT_M[0],startedHere:true},-3);
  note(at(-3,15),'print',j2.id,'Material issued for '+j2.id+' — ready for printing','Kishore');
  quote({customerId:'C003',product:'HM Milky White D-cut, 1+1 maroon both sides',materialId:'hm-milky',design:'D-cut',w:12,g1:0,g2:0,l:18,gauge:200,pf:1,pb:1,printColour:'Maroon, both sides',newCyl:true,qty:5000,delivery:addDays(T,7),notes:'Material from Nylon Unicon. Dispatch: Masjid Office.'},0,'Sent','Suresh');
- note(at(-3,16),'qc',q9&&S.quotes[q9.id].jobId,'Printing done for '+S.quotes[q9.id].jobId+' — awaiting printing QC','Dinesh');
- note(at(-1,17),'qc',q8&&S.quotes[q8.id].jobId,'Bags ready for final QC: '+S.quotes[q8.id].jobId,'Salim');
+ note(at(-3,16),'conv',S.quotes[q9.id].jobId,'Printing done (QC passed) for '+S.quotes[q9.id].jobId+' — ready for cutting','Dinesh');
+ note(at(-1,17),'pack',S.quotes[q8.id].jobId,'Cutting done — bags ready for packaging: '+S.quotes[q8.id].jobId,'Salim');
+ for(var k in S.jobs){S.jobs[k]=normJob(S.jobs[k]);S.jobs[k].timeline.forEach(function(e){e.text=e.text.replace('Printing QC approved','Printing QC passed').replace('Bag making','Cutting').replace('Final QC approved','Final QC passed at packaging')})}
  return S;
 }
 if(typeof module!=='undefined')module.exports={buildSeed:buildSeed,calc:calc,actual:actual,defaultSettings:defaultSettings};
