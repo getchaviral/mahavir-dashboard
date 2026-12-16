@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahavir Packaging | Manufacturing Operations Dashboard</title>
+<meta name="claude:search" content="A working workflow demo for a plastic bag printing and manufacturing business: field sales build quotations from a costing formula and daily raw material prices, job cards move through stores, printing, bag making, QC, packing and dispatch, and each team is notified in turn. Includes a customer ordering portal for standard products, roll inventory, wastage reconciliation, and estimated versus actual profitability. Resembles a small factory ERP or production tracking system.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ee,#121110);--panel:light-dark(#fff,#1c1b19);--ink:light-dark(#1d2125,#eceae6);--mute:light-dark(#5d6268,#a7a39c);--line:light-dark(#e3dfd9,#34312d);--soft:light-dark(#f8f6f3,#24221f);--acc:light-dark(#d9480f,#ff7a33);--accs:light-dark(#fff0e6,#3a2416);--ok:light-dark(#1d7f46,#45c27a);--oks:light-dark(#e6f4ec,#173324);--warn:light-dark(#a86207,#e8a640);--warns:light-dark(#fdf3e1,#382a12);--bad:light-dark(#b42318,#f0705f);--bads:light-dark(#fdecea,#3b1b17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Schibsted Grotesk',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}h2{font-size:26px;font-weight:800}h3{font-size:17px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}a{color:var(--acc)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+#top{position:sticky;top:0;z-index:20;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 18px}
+#top .brand{display:flex;align-items:center;gap:10px;margin-inline-end:auto}
+#top .logo{width:34px;height:34px;border-radius:8px;background:var(--acc);display:grid;place-items:center;color:#fff;font-weight:800}
+#top b{font-size:16px;font-weight:800}#top small{display:block;opacity:.7;font-size:12px}
+#top select{background:transparent;border:1px solid color-mix(in srgb,var(--bg) 35%,transparent);border-radius:8px;padding:8px 10px;min-height:40px;font-size:14px;color:inherit;max-width:240px}
+#top select option,#top select optgroup{color:#1d2125;background:#fff}
+.tbtn{position:relative;background:transparent;border:1px solid color-mix(in srgb,var(--bg) 35%,transparent);border-radius:8px;min-height:40px;padding:0 12px;color:inherit;font-weight:600}
+.tbtn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.tbtn i{position:absolute;top:-6px;right:-6px;background:var(--acc);color:#fff;font-style:normal;font-size:11px;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--mute);white-space:nowrap;font-weight:600}
+#top .chip{background:color-mix(in srgb,var(--bg) 14%,transparent);color:inherit}
+.chip.ok{background:var(--oks);color:var(--ok)}.chip.warn{background:var(--warns);color:var(--warn)}.chip.bad{background:var(--bads);color:var(--bad)}.chip.acc{background:var(--accs);color:var(--acc)}
+#shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 60px)}
+#nav{background:var(--panel);border-inline-end:1px solid var(--line);padding:14px 10px;position:sticky;top:60px;align-self:start;height:calc(100vh - 60px);overflow:auto}
+#nav .who{padding:6px 10px 12px;font-size:13px;color:var(--mute)}#nav .who b{display:block;color:var(--ink);font-size:15px}
+#nav a{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500;min-height:42px}
+#nav a:hover{background:var(--soft)}#nav a.on{background:var(--accs);color:var(--acc);font-weight:700}
+#nav a span{font-size:12px;background:var(--acc);color:#fff;border-radius:99px;padding:0 7px}
+#main{padding:22px clamp(14px,3vw,32px) 60px;max-width:1320px;width:100%}
+@media(max-width:860px){#shell{grid-template-columns:1fr}#nav{position:static;height:auto;display:flex;overflow-x:auto;gap:4px;padding:8px;border:0;border-bottom:1px solid var(--line)}#nav .who{display:none}#nav a{flex:none;white-space:nowrap}#top{position:static}}
+</style>
+<header id="top">
+ <div class="brand"><div class="logo">MP</div><div><b>Mahavir Packaging | Manufacturing Operations Dashboard</b><small id="period">Loading…</small></div></div>
+ <span class="chip" id="mode">This device</span>
+ <select id="user" aria-label="Signed in as"></select>
+ <button class="tbtn" id="bell" data-act="go" data-v="alerts" aria-label="Notifications">Alerts<i id="bellN" hidden></i></button>
+ <button class="tbtn acc" data-act="guide">Demo guide</button>
+</header>
+<div id="shell"><nav id="nav"></nav><main id="main"><p>Loading the workflow demo…</p></main></div>
+
+<style>
+.head{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-bottom:18px}.head p{margin:4px 0 0;color:var(--mute)}.head .sp{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpi small{color:var(--mute);font-size:13px;display:block}.kpi b{font-size:24px;font-weight:800;display:block;line-height:1.2}.kpi em{font-style:normal;font-size:12px;color:var(--mute)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 14px;min-height:40px;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn.bad{color:var(--bad)}.btn.sm{min-height:34px;padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:start;font-size:12px;color:var(--mute);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+input,select,textarea{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 10px;min-height:42px;font-size:16px;width:100%;color:var(--ink)}
+input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--acc)}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.form .w2{grid-column:span 2}.form .full{grid-column:1/-1}
+@media(max-width:500px){.form .w2{grid-column:1/-1}}
+.bars{display:grid;gap:8px}.bar{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;gap:10px;align-items:center;font-size:13px}.bar .t{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}.bar .t i{display:block;height:100%;background:var(--acc);border-radius:4px}.bar .t i.g{background:var(--ok)}.bar .t i.m{background:var(--mute)}
+.cols{display:flex;align-items:end;gap:4px;height:150px;padding-top:10px}.cols div{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;height:100%;font-size:11px;color:var(--mute)}.cols i{display:block;width:100%;background:var(--acc);border-radius:3px 3px 0 0;min-height:2px}
+.muted{color:var(--mute)}.small{font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.banner{background:var(--accs);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 14px;min-height:38px;font-weight:600}.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.search input,.search select{max-width:280px}
+</style>
+
+<style>
+.task{display:grid;gap:8px;border-inline-start:4px solid var(--acc)}.task.urgent{border-inline-start-color:var(--bad)}
+.task .top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.task .acts{display:flex;gap:8px;flex-wrap:wrap}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:10px;overflow-x:auto;padding-bottom:10px}
+.lane{background:var(--soft);border-radius:12px;padding:10px;display:grid;align-content:start;gap:8px;min-height:200px}.lane h4{margin:0 0 4px;font-size:13px;display:flex;justify-content:space-between}
+.jc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;cursor:pointer;text-align:start;display:grid;gap:3px;width:100%}
+.jc:hover{border-color:var(--acc)}.jc b{font-size:14px}
+.track{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}.track span{font-size:12px;padding:4px 9px;border-radius:99px;background:var(--soft);color:var(--mute)}.track .d{background:var(--oks);color:var(--ok)}.track .c{background:var(--acc);color:#fff;font-weight:700}
+.prod{display:grid;gap:10px}.prod svg{width:100%;height:110px;background:var(--soft);border-radius:10px}
+.calc{background:var(--soft);border-radius:12px;padding:14px;position:sticky;top:76px}.calc table td{border:0;padding:4px 0}.calc .tot td{border-top:1px solid var(--line);font-weight:800;font-size:17px;padding-top:8px}
+.photos{display:flex;gap:8px;flex-wrap:wrap}.photos img{width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:6px}.tl li{display:grid;grid-template-columns:120px 1fr;gap:8px;font-size:13px}.tl time{color:var(--mute)}
+.msg{background:var(--oks);border-radius:10px;padding:10px 12px;font-size:14px}
+</style>
+
+<style>
+#ov{position:fixed;inset:0;background:rgba(10,10,10,.45);z-index:50;display:flex;justify-content:center;align-items:start;padding:30px 12px;overflow:auto}
+#ov[hidden],#guide[hidden]{display:none}
+#modal{background:var(--bg);border-radius:14px;width:min(980px,100%);padding:20px;position:relative}
+#modal .x{position:absolute;top:12px;right:12px}
+#modal section{margin-top:16px}
+#guide{position:fixed;right:12px;bottom:12px;z-index:40;width:min(400px,calc(100vw - 24px));max-height:min(60vh,700px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.18);padding:16px}
+#guide ol{padding:0;margin:10px 0 0;list-style:none;display:grid;gap:8px}#guide li{display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:14px}#guide li>span{width:24px;height:24px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:12px;font-weight:700}#guide li.d>span{background:var(--ok);color:#fff}#guide li.c>span{background:var(--acc);color:#fff}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:grid;gap:6px;width:min(460px,92vw)}#toast div{background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px}#toast div.e{background:var(--bad);color:#fff}
+</style>
+<div id="ov" hidden><div id="modal" role="dialog" aria-modal="true"></div></div>
+<aside id="guide" hidden></aside>
+<div id="toast" aria-live="polite"></div>
+<p class="muted small" style="text-align:center;padding:0 16px 20px">Demo prototype. Staff names, rates, machines, wastage and costs are illustrative sample data, not actual Mahavir Packaging figures. Sign-in is simulated by the user selector.</p>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
